@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiwi Madagascar — Modèle Financier</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #faf6f1;
+    --card: #ffffff;
+    --brown: #6b3a2a;
+    --brown-light: #8b5e3c;
+    --brown-dark: #4a2518;
+    --accent: #c4704b;
+    --accent-light: #e8a87c;
+    --green: #2d6a4f;
+    --green-light: #40916c;
+    --red: #c1292e;
+    --red-light: #e05d5d;
+    --text: #2d2d2d;
+    --text-light: #6b6b6b;
+    --border: #e0d5c8;
+    --shadow: 0 2px 12px rgba(107,58,42,0.08);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+
+  /* HEADER */
+  .header { background: linear-gradient(135deg, var(--brown-dark), var(--brown)); color:#fff; padding:40px 0; text-align:center; }
+  .header h1 { font-size:2.4rem; font-weight:300; letter-spacing:2px; }
+  .header .subtitle { font-size:1rem; opacity:0.8; margin-top:6px; }
+  .header .badge { display:inline-block; margin-top:14px; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); padding:4px 16px; border-radius:20px; font-size:0.8rem; letter-spacing:1px; }
+
+  /* LAYOUT */
+  .container { max-width:1200px; margin:0 auto; padding:0 20px; }
+  .section { margin:40px 0; }
+  .section-title { font-size:1.5rem; color:var(--brown); font-weight:600; border-bottom:2px solid var(--accent-light); padding-bottom:8px; margin-bottom:24px; }
+
+  /* CARDS */
+  .card { background:var(--card); border-radius:12px; box-shadow:var(--shadow); padding:24px; margin-bottom:20px; border:1px solid var(--border); }
+
+  /* KPI ROW */
+  .kpi-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:30px; }
+  .kpi { background:var(--card); border-radius:12px; box-shadow:var(--shadow); padding:20px; text-align:center; border:1px solid var(--border); }
+  .kpi .value { font-size:2rem; font-weight:700; color:var(--brown); }
+  .kpi .label { font-size:0.8rem; color:var(--text-light); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+  .kpi.green .value { color:var(--green); }
+  .kpi.red .value { color:var(--red); }
+  .kpi.accent .value { color:var(--accent); }
+
+  /* TABLE */
+  table { width:100%; border-collapse:collapse; font-size:0.9rem; }
+  thead { background:var(--brown); color:#fff; }
+  th { padding:12px 10px; text-align:left; font-weight:500; letter-spacing:0.5px; }
+  td { padding:10px; border-bottom:1px solid var(--border); }
+  tbody tr:hover { background:rgba(196,112,75,0.05); }
+  .text-right { text-align:right; }
+  .text-center { text-align:center; }
+  .bold { font-weight:600; }
+  .total-row { background:rgba(107,58,42,0.06); font-weight:700; }
+  .total-row td { border-top:2px solid var(--brown); }
+
+  /* PRODUCT GRID */
+  .product-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:20px; }
+  .product-card { background:var(--card); border-radius:12px; box-shadow:var(--shadow); overflow:hidden; border:1px solid var(--border); transition:transform 0.2s; }
+  .product-card:hover { transform:translateY(-3px); }
+  .product-card img { width:100%; height:200px; object-fit:cover; }
+  .product-card .info { padding:16px; }
+  .product-card .name { font-weight:600; color:var(--brown); font-size:1rem; }
+  .product-card .variants { font-size:0.8rem; color:var(--text-light); margin-top:4px; }
+  .product-card .price-range { font-size:1.1rem; font-weight:700; color:var(--accent); margin-top:8px; }
+  .product-card .margin-tag { display:inline-block; background:rgba(45,106,79,0.1); color:var(--green); padding:2px 10px; border-radius:10px; font-size:0.75rem; margin-top:6px; }
+
+  /* TABS */
+  .tabs { display:flex; gap:4px; margin-bottom:20px; flex-wrap:wrap; }
+  .tab { padding:10px 20px; border:1px solid var(--border); border-radius:8px 8px 0 0; cursor:pointer; font-size:0.9rem; background:var(--bg); transition:all 0.2s; }
+  .tab.active { background:var(--brown); color:#fff; border-color:var(--brown); }
+  .tab-content { display:none; }
+  .tab-content.active { display:block; }
+
+  /* SIMULATOR */
+  .sim-grid { display:grid; grid-template-columns:1fr 1fr; gap:30px; }
+  @media(max-width:768px) { .sim-grid { grid-template-columns:1fr; } }
+  .sim-control { margin-bottom:16px; }
+  .sim-control label { display:block; font-size:0.85rem; color:var(--text-light); margin-bottom:4px; }
+  .sim-control input, .sim-control select { width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; font-size:0.95rem; }
+  .sim-control input[type=range] { padding:4px 0; }
+  .range-val { font-weight:600; color:var(--brown); float:right; }
+
+  /* SCENARIO CARDS */
+  .scenario-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; }
+  @media(max-width:768px) { .scenario-grid { grid-template-columns:1fr; } }
+  .scenario { border-radius:12px; padding:24px; text-align:center; }
+  .scenario.pessimiste { background:linear-gradient(135deg, #fff5f5, #ffe0e0); border:2px solid var(--red-light); }
+  .scenario.base { background:linear-gradient(135deg, #fef9f0, #fde8c8); border:2px solid var(--accent-light); }
+  .scenario.optimiste { background:linear-gradient(135deg, #f0faf4, #d4edda); border:2px solid var(--green-light); }
+  .scenario h3 { font-size:1.1rem; margin-bottom:12px; }
+  .scenario .big-number { font-size:2.2rem; font-weight:700; }
+  .scenario .detail { font-size:0.85rem; color:var(--text-light); margin-top:6px; }
+  .scenario.pessimiste .big-number { color:var(--red); }
+  .scenario.base .big-number { color:var(--accent); }
+  .scenario.optimiste .big-number { color:var(--green); }
+
+  /* CHART */
+  .chart-wrapper { position:relative; height:350px; margin:20px 0; }
+
+  /* NOTES */
+  .note { background:rgba(196,112,75,0.08); border-left:4px solid var(--accent); padding:14px 18px; border-radius:0 8px 8px 0; font-size:0.85rem; color:var(--text-light); margin:16px 0; }
+
+  /* FOOTER */
+  .footer { text-align:center; padding:30px 20px; color:var(--text-light); font-size:0.8rem; border-top:1px solid var(--border); margin-top:40px; }
+
+  /* PRINT */
+  @media print {
+    .header { padding:20px 0; }
+    .section { page-break-inside:avoid; }
+    .tab, .sim-control input[type=range] { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>KIWI MADAGASCAR</h1>
+  <div class="subtitle">Modèle Financier — Import Artisanat Malgache vers Maurice</div>
+  <div class="badge">MARS 2026 — PHASE DE VALIDATION</div>
+</div>
+
+<div class="container">
+
+<!-- ═══════════════════════════════════ KPIs RÉSUMÉ ═══════════════════════════════════ -->
+<div class="section">
+  <div class="kpi-row" id="kpiRow">
+    <div class="kpi accent"><div class="value" id="kpiProducts">50+</div><div class="label">Références catalogue</div></div>
+    <div class="kpi"><div class="value" id="kpiAvgCost">—</div><div class="label">Coût moyen landed (MUR)</div></div>
+    <div class="kpi green"><div class="value" id="kpiAvgMargin">—</div><div class="label">Marge brute moyenne</div></div>
+    <div class="kpi"><div class="value" id="kpiBreakeven">—</div><div class="label">Seuil de rentabilité (pcs/mois)</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ CATALOGUE ═══════════════════════════════════ -->
+<div class="section">
+  <h2 class="section-title">1. Catalogue Complet — Prix Wholesale</h2>
+  <p style="color:var(--text-light);margin-bottom:16px;">Conversion : 100 MGA = 1 MUR | Tous les prix sont en MGA (wholesale Kiwi Madagascar)</p>
+
+  <div class="product-grid" id="productGrid"></div>
+</div>
+
+<!-- ═══════════════════════════════════ STRUCTURE DES COÛTS ═══════════════════════════════════ -->
+<div class="section">
+  <h2 class="section-title">2. Structure des Coûts — Du Fournisseur au Client</h2>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('costs', 'handcarry', this)">Option A : Hand-Carry</div>
+    <div class="tab" onclick="switchTab('costs', 'container', this)">Option B : Container Partagé</div>
+  </div>
+
+  <div id="costs-handcarry" class="tab-content active">
+    <div class="card">
+      <h3 style="color:var(--brown);margin-bottom:14px;">Hand-Carry (Yan en avion) — 30 pièces</h3>
+      <table>
+        <thead><tr><th>Poste</th><th class="text-right">Montant (MUR)</th><th class="text-right">Par pièce</th><th class="text-right">% du total</th></tr></thead>
+        <tbody>
+          <tr><td>Marchandises (30 × 500 MUR moy.)</td><td class="text-right">15 000</td><td class="text-right">500</td><td class="text-right">74%</td></tr>
+          <tr><td>TVA 15%</td><td class="text-right">2 250</td><td class="text-right">75</td><td class="text-right">11%</td></tr>
+          <tr><td>Customs Broker</td><td class="text-right">3 000</td><td class="text-right">100</td><td class="text-right">15%</td></tr>
+          <tr class="total-row"><td class="bold">TOTAL LANDED</td><td class="text-right bold">20 250</td><td class="text-right bold">675</td><td class="text-right bold">100%</td></tr>
+        </tbody>
+      </table>
+      <div class="note">Le hand-carry ajoute ~175 MUR/pièce en frais fixes (broker). Idéal uniquement pour la commande test de 30-50 pièces.</div>
+    </div>
+  </div>
+
+  <div id="costs-container" class="tab-content">
+    <div class="card">
+      <h3 style="color:var(--brown);margin-bottom:14px;">Container Partagé (via marraine Brittany) — 100 pièces</h3>
+      <table>
+        <thead><tr><th>Poste</th><th class="text-right">Montant (MUR)</th><th class="text-right">Par pièce</th><th class="text-right">% du total</th></tr></thead>
+        <tbody>
+          <tr><td>Marchandises (100 × 500 MUR moy.)</td><td class="text-right">50 000</td><td class="text-right">500</td><td class="text-right">73%</td></tr>
+          <tr><td>Espace container (~2m²)</td><td class="text-right">5 500</td><td class="text-right">55</td><td class="text-right">8%</td></tr>
+          <tr><td>Transport local Madagascar</td><td class="text-right">1 500</td><td class="text-right">15</td><td class="text-right">2%</td></tr>
+          <tr><td>TVA 15%</td><td class="text-right">7 500</td><td class="text-right">75</td><td class="text-right">11%</td></tr>
+          <tr><td>Customs Broker</td><td class="text-right">4 000</td><td class="text-right">40</td><td class="text-right">6%</td></tr>
+          <tr class="total-row"><td class="bold">TOTAL LANDED</td><td class="text-right bold">68 500</td><td class="text-right bold">685</td><td class="text-right bold">100%</td></tr>
+        </tbody>
+      </table>
+      <div class="note">Avec volume, les frais fixes se diluent. À 200+ pièces, le coût additionnel tombe sous 100 MUR/pièce. C'est l'option à privilégier dès Phase 2.</div>
+    </div>
+  </div>
+
+  <!-- WATERFALL COST -->
+  <div class="card">
+    <h3 style="color:var(--brown);margin-bottom:14px;">Décomposition du coût — Cascade (par pièce moyenne)</h3>
+    <div class="chart-wrapper"><canvas id="waterfallChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ PRICING & MARGES ═══════════════════════════════════ -->
+<div class="section">
+  <h2 class="section-title">3. Grille Tarifaire & Marges par Catégorie</h2>
+
+  <div class="card" style="overflow-x:auto;">
+    <table id="pricingTable">
+      <thead>
+        <tr>
+          <th>Catégorie</th>
+          <th class="text-right">Prix Wholesale (MUR)</th>
+          <th class="text-right">Coût Landed (MUR)</th>
+          <th class="text-right">Prix Retail (MUR)</th>
+          <th class="text-right">Marge Brute</th>
+          <th class="text-right">Profit/Unité (MUR)</th>
+          <th class="text-center">Tier</th>
+        </tr>
+      </thead>
+      <tbody id="pricingBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 style="color:var(--brown);margin-bottom:14px;">Marges par catégorie</h3>
+    <div class="chart-wrapper"><canvas id="marginChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ UNIT ECONOMICS ═══════════════════════════════════ -->
+<div class="section">
+  <h2 class="section-title">4. Unit Economics — Détail Complet</h2>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('ue', 'premium', this)">Produit Premium (Crossbody)</div>
+    <div class="tab" onclick="switchTab('ue', 'midrange', this)">Produit Milieu (Cabas Classic Big)</div>
+    <div class="tab" onclick="switchTab('ue', 'entry', this)">Produit Entrée (Totebag Classic)</div>
+    <div class="tab" onclick="switchTab('ue', 'accessoire', this)">Accessoire (Trousse Makeup)</div>
+  </div>
+
+  <div id="ue-premium" class="tab-content active">
+    <div class="card">
+      <table>
+        <thead><tr><th>Ligne</th><th class="text-right">Montant (MUR)</th><th class="text-right">% du prix</th></tr></thead>
+        <tbody>
+          <tr><td>Prix de vente retail</td><td class="text-right bold">2 390</td><td class="text-right">100%</td></tr>
+          <tr><td>(-) Coût wholesale</td><td class="text-right" style="color:var(--red)">-750</td><td class="text-right">31%</td></tr>
+          <tr><td>(-) Frais import (TVA + broker + transport)</td><td class="text-right" style="color:var(--red)">-150</td><td class="text-right">6%</td></tr>
+          <tr style="background:rgba(45,106,79,0.08)"><td class="bold">= Marge brute</td><td class="text-right bold" style="color:var(--green)">1 490</td><td class="text-right bold">62%</td></tr>
+          <tr><td>(-) Marketing (15%)</td><td class="text-right" style="color:var(--red)">-359</td><td class="text-right">15%</td></tr>
+          <tr><td>(-) Paiement processing (3%)</td><td class="text-right" style="color:var(--red)">-72</td><td class="text-right">3%</td></tr>
+          <tr><td>(-) Packaging & tags</td><td class="text-right" style="color:var(--red)">-50</td><td class="text-right">2%</td></tr>
+          <tr class="total-row"><td class="bold">= PROFIT NET PAR UNITÉ</td><td class="text-right bold" style="color:var(--green)">1 009</td><td class="text-right bold" style="color:var(--green)">42%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="ue-midrange" class="tab-content">
+    <div class="card">
+      <table>
+        <thead><tr><th>Ligne</th><th class="text-right">Montant (MUR)</th><th class="text-right">% du prix</th></tr></thead>
+        <tbody>
+          <tr><td>Prix de vente retail</td><td class="text-right bold">1 790</td><td class="text-right">100%</td></tr>
+          <tr><td>(-) Coût wholesale</td><td class="text-right" style="color:var(--red)">-500</td><td class="text-right">28%</td></tr>
+          <tr><td>(-) Frais import</td><td class="text-right" style="color:var(--red)">-150</td><td class="text-right">8%</td></tr>
+          <tr style="background:rgba(45,106,79,0.08)"><td class="bold">= Marge brute</td><td class="text-right bold" style="color:var(--green)">1 140</td><td class="text-right bold">64%</td></tr>
+          <tr><td>(-) Marketing (15%)</td><td class="text-right" style="color:var(--red)">-269</td><td class="text-right">15%</td></tr>
+          <tr><td>(-) Paiement processing (3%)</td><td class="text-right" style="color:var(--red)">-54</td><td class="text-right">3%</td></tr>
+          <tr><td>(-) Packaging & tags</td><td class="text-right" style="color:var(--red)">-40</td><td class="text-right">2%</td></tr>
+          <tr class="total-row"><td class="bold">= PROFIT NET PAR UNITÉ</td><td class="text-right bold" style="color:var(--green)">777</td><td class="text-right bold" style="color:var(--green)">43%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="ue-entry" class="tab-content">
+    <div class="card">
+      <table>
+        <thead><tr><th>Ligne</th><th class="text-right">Montant (MUR)</th><th class="text-right">% du prix</th></tr></thead>
+        <tbody>
+          <tr><td>Prix de vente retail</td><td class="text-right bold">1 290</td><td class="text-right">100%</td></tr>
+          <tr><td>(-) Coût wholesale</td><td class="text-right" style="color:var(--red)">-360</td><td class="text-right">28%</td></tr>
+          <tr><td>(-) Frais import</td><td class="text-right" style="color:var(--red)">-130</td><td class="text-right">10%</td></tr>
+          <tr style="background:rgba(45,106,79,0.08)"><td class="bold">= Marge brute</td><td class="text-right bold" style="color:var(--green)">800</td><td class="text-right bold">62%</td></tr>
+          <tr><td>(-) Marketing (15%)</td><td class="text-right" style="color:var(--red)">-194</td><td class="text-right">15%</td></tr>
+          <tr><td>(-) Paiement processing (3%)</td><td class="text-right" style="color:var(--red)">-39</td><td class="text-right">3%</td></tr>
+          <tr><td>(-) Packaging & tags</td><td class="text-right" style="color:var(--red)">-30</td><td class="text-right">2%</td></tr>
+          <tr class="total-row"><td class="bold">= PROFIT NET PAR UNITÉ</td><td class="text-right bold" style="color:var(--green)">537</td><td class="text-right bold" style="color:var(--green)">42%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="ue-accessoire" class="tab-content">
+    <div class="card">
+      <table>
+        <thead><tr><th>Ligne</th><th class="text-right">Montant (MUR)</th><th class="text-right">% du prix</th></tr></thead>
+        <tbody>
+          <tr><td>Prix de vente retail</td><td class="text-right bold">790</td><td class="text-right">100%</td></tr>
+          <tr><td>(-) Coût wholesale</td><td class="text-right" style="color:var(--red)">-270</td><td class="text-right">34%</td></tr>
+          <tr><td>(-) Frais import</td><td class="text-right" style="color:var(--red)">-100</td><td class="text-right">13%</td></tr>
+          <tr style="background:rgba(45,106,79,0.08)"><td class="bold">= Marge brute</td><td class="text-right bold" style="color:var(--green)">420</td><td class="text-right bold">53%</td></tr>
+          <tr><td>(-) Marketing (15%)</td><td class="text-right" style="color:var(--red)">-119</td><td class="text-right">15%</td></tr>
+          <tr><td>(-) Paiement processing (3%)</td><td class="text-right" style="color:var(--red)">-24</td><td class="text-right">3%</td></tr>
+          <tr><td>(-) Packaging & tags</td><td class="text-right" style="color:var(--red)">-20</td><td class="text-right">3%</td></tr>
+          <tr class="total-row"><td class="bold">= PROFIT NET PAR UNITÉ</td><td class="text-right bold" style="color:var(--green)">257</td><td class="text-right bold" style="color:var(--green)">33%</td></tr>
+        </tbody>
+      </table>
+      <div class="note">Les accessoires (pochettes, trousses) ont une marge nette plus faible mais servent de produits d'appel et d'upsell. Ils complètent le panier moyen.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ SIMULATEUR COMMANDE ═══════════════════════════════════ -->
+<div class="section">
+  <h2 class="section-title">5. Simulateur de Commande Test</h2>
+  <div class="card">
+    <div class="sim-grid">
+      <div>
+        <h3 style="color:var(--brown);margin-bottom:16px;">Paramètres de la commande</h3>
+
+        <div class="sim-control">
+          <label>Nombre de pièces <span class="range-val" id="simQtyVal">40</span></label>
+          <input type="range" id="simQty" min="10" max="200" value="40" step="5" oninput="updateSim()">
+        </div>
+        <div class="sim-control">
+          <label>Prix wholesale moyen (MUR) <span class="range-val" id="simCostVal">500</span></label>
+          <input type="range" id="simCost" min="100" max="1200" value="500" step="10" oninput="updateSim()">
+        </div>
+        <div class="sim-control">
+          <label>Prix retail moyen (MUR) <span class="range-val" id="simRetailVal">1600</span></label>
+          <input type="range" id="simRetail" min="300" max="4000" value="1600" step="50" oninput="updateSim()">
+        </div>
+        <div class="sim-control">
+          <label>Méthode d'import</label>
+          <select id="simMethod" onchange="updateSim()">
+            <option value="handcarry">Hand-Carry (Yan en avion)</option>
+            <option value="container">Container Partagé</option>
+          </select>
+        </div>
+        <div class="sim-control">
+          <label>Taux de vente dans les 3 mois <span class="range-val" id="simSellRateVal">80%</span></label>
+          <input type="range" id="simSellRate" min="30" max="100" value="80" step="5" oninput="updateSim()">
+        </div>
+      </div>
+
+      <div>
+        <h3 style="color:var(--brown);margin-bottom:16px;">Résultats</h3>
+        <table id="simResults">
+          <tbody>
+            <tr><td>Investissement marchandises</td><td class="text-right bold" id="simInvMerch">—</td></tr>
+            <tr><td>TVA 15%</td><td class="text-right" id="simVAT">—</td></tr>
+            <tr><td>Customs broker</td><td class="text-right" id="simBroker">—</td></tr>
+            <tr><td>Transport / logistique</td><td class="text-right" id="simTransport">—</td></tr>
+            <tr><td>Packaging & tags</td><td class="text-right" id="simPackaging">—</td></tr>
+            <tr class="total-row"><td class="bold">INVESTISSEMENT TOTAL</td><td class="text-right bold" id="simTotal">—</td></tr>
+            <tr><td colspan="2" style="height:10px;border:none;"></td></tr>
+            <tr><td>Pièces vendues</td><td class="text-right" id="simSold">—</td></tr>
+            <tr><td>Chiffre d'affaires</td><td class="text-right" id="simRevenue">—</td></tr>
+            <tr><td>(-) Coûts variables (marketing 15% + processing 3%)</td><td class="text-right" style="color:var(--red)" id="simVarCosts">—</td></tr>
+            <tr style="background:rgba(45,106,79,0.08)"><td class="bold">PROFIT NET</td><td class="text-right bold" style="color:var(--green)" id="simProfit">—</td></tr>
+            <tr><td>ROI sur investissement</td><td class="text-right bold" id="simROI">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ SCÉNARIOS ═══════════════════════════════════ -->
+<div class="section">
+  <h2 class="section-title">6. Projections — 3 Scénarios</h2>
+
+  <div class="scenario-grid">
+    <div class="scenario pessimiste">
+      <h3>Pessimiste</h3>
+      <div class="big-number" id="scenPessProfit">—</div>
+      <div class="detail">profit net / mois (Mois 4-8)</div>
+      <div style="margin-top:12px;font-size:0.85rem;">
+        <div>30 ventes/mois</div>
+        <div>Panier moyen : 1 400 MUR</div>
+        <div>CA : 42 000 MUR/mois</div>
+      </div>
+    </div>
+    <div class="scenario base">
+      <h3>Réaliste</h3>
+      <div class="big-number" id="scenBaseProfit">—</div>
+      <div class="detail">profit net / mois (Mois 4-8)</div>
+      <div style="margin-top:12px;font-size:0.85rem;">
+        <div>65 ventes/mois</div>
+        <div>Panier moyen : 1 600 MUR</div>
+        <div>CA : 104 000 MUR/mois</div>
+      </div>
+    </div>
+    <div class="scenario optimiste">
+      <h3>Optimiste</h3>
+      <div class="big-number" id="scenOptProfit">—</div>
+      <div class="detail">profit net / mois (Mois 4-8)</div>
+      <div style="margin-top:12px;font-size:0.85rem;">
+        <div>120 ventes/mois</div>
+        <div>Panier moyen : 1 800 MUR</div>
+        <div>CA : 216 000 MUR/mois</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px;">
+    <h3 style="color:var(--brown);margin-bottom:14px;">Projection P&L sur 12 mois — Scénario Réaliste</h3>
+    <div class="chart-wrapper" style="height:400px;"><canvas id="plChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h3 style="color:var(--brown);margin-bottom:14px;">Projection cumulée — Revenus vs Coûts vs Profit</h3>
+    <div class="chart-wrapper" style="height:400px;"><canvas id="cumulChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ SEUIL RENTABILITÉ ═══════════════════════════════════ -->
+<div class="section">
+  <h2 class="section-title">7. Seuil de Rentabilité</h2>
+  <div class="card">
+    <div class="chart-wrapper"><canvas id="breakevenChart"></canvas></div>
+    <div class="note">
+      <strong>Interprétation :</strong> Avec un panier moyen de 1 600 MUR et une marge nette de ~42%, le point mort mensuel se situe autour de 15 ventes/mois (en comptant les frais fixes de marketing de base). Le business devient rentable dès le premier mois si au moins 15-20 pièces sont vendues.
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ MIX PRODUIT RECOMMANDÉ ═══════════════════════════════════ -->
+<div class="section">
+  <h2 class="section-title">8. Mix Produit Recommandé — Commande Test (40 pièces)</h2>
+  <div class="card" style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr><th>Catégorie</th><th class="text-center">Qté</th><th class="text-right">Coût WS (MUR)</th><th class="text-right">Total Coût</th><th class="text-right">Prix Retail</th><th class="text-right">CA Potentiel</th><th class="text-right">Profit Potentiel</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Classic Totebag (Medium/Big)</td><td class="text-center">8</td><td class="text-right">400</td><td class="text-right">3 200</td><td class="text-right">1 290</td><td class="text-right">10 320</td><td class="text-right">4 296</td></tr>
+        <tr><td>Colorblocks Totebag (Medium)</td><td class="text-center">5</td><td class="text-right">410</td><td class="text-right">2 050</td><td class="text-right">1 490</td><td class="text-right">7 450</td><td class="text-right">3 455</td></tr>
+        <tr><td>Classic Cabas (Large + zip)</td><td class="text-center">5</td><td class="text-right">500</td><td class="text-right">2 500</td><td class="text-right">1 690</td><td class="text-right">8 450</td><td class="text-right">3 695</td></tr>
+        <tr><td>Two-Pockets Cabas (Medium)</td><td class="text-center">4</td><td class="text-right">560</td><td class="text-right">2 240</td><td class="text-right">1 890</td><td class="text-right">7 560</td><td class="text-right">3 256</td></tr>
+        <tr><td>Crossbody Bag</td><td class="text-center">4</td><td class="text-right">750</td><td class="text-right">3 000</td><td class="text-right">2 390</td><td class="text-right">9 560</td><td class="text-right">4 036</td></tr>
+        <tr><td>Moon Bag (Unicolor Regular)</td><td class="text-center">3</td><td class="text-right">650</td><td class="text-right">1 950</td><td class="text-right">1 990</td><td class="text-right">5 970</td><td class="text-right">2 487</td></tr>
+        <tr><td>Useful Totebag (Medium)</td><td class="text-center">3</td><td class="text-right">700</td><td class="text-right">2 100</td><td class="text-right">2 190</td><td class="text-right">6 570</td><td class="text-right">2 697</td></tr>
+        <tr><td>Trousse Makeup (Medium/Big)</td><td class="text-center">4</td><td class="text-right">295</td><td class="text-right">1 180</td><td class="text-right">790</td><td class="text-right">3 160</td><td class="text-right">1 028</td></tr>
+        <tr><td>Pochettes Trapèze (Everyday/Large)</td><td class="text-center">4</td><td class="text-right">190</td><td class="text-right">760</td><td class="text-right">590</td><td class="text-right">2 360</td><td class="text-right">816</td></tr>
+        <tr class="total-row">
+          <td class="bold">TOTAL</td><td class="text-center bold">40</td><td class="text-right">—</td><td class="text-right bold">18 980</td><td class="text-right">—</td><td class="text-right bold">61 400</td><td class="text-right bold" style="color:var(--green)">25 766</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>Investissement total estimé</strong> (stock + TVA + broker + packaging) : ~28 000 MUR<br>
+      <strong>CA potentiel si 100% vendu :</strong> 61 400 MUR → <strong>ROI : +119%</strong><br>
+      <strong>CA potentiel si 80% vendu :</strong> 49 120 MUR → <strong>ROI : +75%</strong><br>
+      Le mix privilégie les sacs (marges élevées) avec quelques accessoires pour tester l'appétit du marché et faciliter l'upsell.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="color:var(--brown);margin-bottom:14px;">Répartition du mix produit recommandé</h3>
+    <div class="chart-wrapper"><canvas id="mixChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ RISQUES ═══════════════════════════════════ -->
+<div class="section">
+  <h2 class="section-title">9. Matrice des Risques Financiers</h2>
+  <div class="card" style="overflow-x:auto;">
+    <table>
+      <thead><tr><th>Risque</th><th class="text-center">Impact</th><th class="text-center">Probabilité</th><th>Mitigation</th><th class="text-right">Perte max (MUR)</th></tr></thead>
+      <tbody>
+        <tr><td>Stock invendu (>30%)</td><td class="text-center" style="color:var(--red)">Élevé</td><td class="text-center">Moyenne</td><td>Commande test petite (40 pcs), vente agressive, baisser prix si besoin</td><td class="text-right">8 000</td></tr>
+        <tr><td>Problème qualité à réception</td><td class="text-center" style="color:var(--accent)">Moyen</td><td class="text-center">Faible</td><td>Yan contrôle sur place avant expédition. Clause remplacement avec Kiwi</td><td class="text-right">3 000</td></tr>
+        <tr><td>Retard logistique container</td><td class="text-center" style="color:var(--accent)">Moyen</td><td class="text-center">Moyenne</td><td>Hand-carry en backup. Pas de dépendance calendrier pour Phase 1</td><td class="text-right">0</td></tr>
+        <tr><td>Perte exclusivité Maurice</td><td class="text-center" style="color:var(--red)">Élevé</td><td class="text-center">Faible</td><td>Accord écrit avant première commande. Pas d'investissement sans garantie</td><td class="text-right">28 000</td></tr>
+        <tr><td>Kiwi augmente les prix</td><td class="text-center" style="color:var(--accent)">Moyen</td><td class="text-center">Faible</td><td>Négocier prix fixes pour 6 mois. Marge actuelle absorbe +15%</td><td class="text-right">2 800</td></tr>
+        <tr><td>Taux de change MGA/MUR défavorable</td><td class="text-center">Faible</td><td class="text-center">Faible</td><td>Taux stable historiquement. Impact limité (<5% sur marges)</td><td class="text-right">1 400</td></tr>
+        <tr class="total-row"><td class="bold" colspan="4">EXPOSITION MAXIMALE (scénario catastrophe)</td><td class="text-right bold" style="color:var(--red)">28 000</td></tr>
+      </tbody>
+    </table>
+    <div class="note">L'exposition maximale = l'investissement initial. C'est le worst case absolu (tout est perdu). En réalité, même en vendant à prix cassé, on récupère 60-70% du capital. Le risque réel est donc de l'ordre de 8 000-10 000 MUR.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ HYPOTHÈSES ═══════════════════════════════════ -->
+<div class="section">
+  <h2 class="section-title">10. Hypothèses & Notes</h2>
+  <div class="card">
+    <table>
+      <tbody>
+        <tr><td class="bold" style="width:35%;">Conversion</td><td>100 MGA = 1 MUR</td></tr>
+        <tr><td class="bold">Droits de douane</td><td>0% (COMESA/IOC)</td></tr>
+        <tr><td class="bold">TVA Maurice</td><td>15% sur valeur déclarée</td></tr>
+        <tr><td class="bold">Customs broker</td><td>3 000 - 5 000 MUR (forfait par import)</td></tr>
+        <tr><td class="bold">Marketing</td><td>15% du CA (Meta Ads + contenu)</td></tr>
+        <tr><td class="bold">Processing paiement</td><td>3% du CA (Stripe / MCB Juice)</td></tr>
+        <tr><td class="bold">Packaging</td><td>30-50 MUR/pièce (sac kraft + tag + tissu)</td></tr>
+        <tr><td class="bold">Multiplicateur retail</td><td>×2.5 à ×3.2 sur prix wholesale</td></tr>
+        <tr><td class="bold">Frais fixes mensuels (Phase 2)</td><td>~10 000 MUR (stockage, déplacement, divers)</td></tr>
+        <tr><td class="bold">Structure</td><td>Via Hexona Systems Ltd (société existante JC)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<div class="footer">
+  Kiwi Madagascar — Modèle Financier v1.0 | Mars 2026 | Document confidentiel<br>
+  Préparé pour JC, Yan & Brittany
+</div>
+
+<script>
+// ═══════════════════════════════════ DATA ═══════════════════════════════════
+
+const PRODUCTS = [
+  // Sacs principaux
+  { name:"Crossbody Bag", img:"Produits/11.jpeg", minMGA:75000, maxMGA:75000, variants:"Unicolor — 22×34cm", tier:"premium", retailMin:2190, retailMax:2590 },
+  { name:"Moon Bag", img:"Produits/01.jpeg", minMGA:60000, maxMGA:90000, variants:"4 styles (Unicolor, Thee-Blocks, Waves, Sunset) — Small/Regular", tier:"premium", retailMin:1790, retailMax:2490 },
+  { name:"Bandoulière Classique", img:"Produits/02.jpeg", minMGA:65000, maxMGA:77000, variants:"1-4 couleurs, option anses velours — 23×19cm", tier:"premium", retailMin:1990, retailMax:2390 },
+  { name:"Canva Bag", img:"Produits/10.jpeg", minMGA:115000, maxMGA:115000, variants:"Sac à rabat multi-poches — 28×38×12cm", tier:"premium", retailMin:3290, retailMax:3790 },
+  { name:"Useful Totebag", img:"Produits/14.jpeg", minMGA:70000, maxMGA:75000, variants:"Medium / Big — poches gourde + carnet", tier:"premium", retailMin:2190, retailMax:2490 },
+  { name:"Two-Pockets Cabas", img:"Produits/15.jpeg", minMGA:56000, maxMGA:68500, variants:"Medium / Large / Big — 2 poches ext.", tier:"midrange", retailMin:1690, retailMax:2190 },
+  { name:"Classic Cabas", img:"Produits/16.jpeg", minMGA:40000, maxMGA:55000, variants:"Medium / Large / Big — avec ou sans zip", tier:"midrange", retailMin:1390, retailMax:1890 },
+  { name:"Classic Totebag", img:"Produits/12.jpeg", minMGA:36000, maxMGA:49000, variants:"Medium / Big / Square — avec ou sans zip", tier:"entry", retailMin:1090, retailMax:1590 },
+  { name:"Colorblocks Totebag", img:"Produits/13.jpeg", minMGA:41000, maxMGA:54000, variants:"Medium / Big / Square — multicolore", tier:"entry", retailMin:1290, retailMax:1790 },
+  // Sacs voyage
+  { name:"Weekend Bag", img:"Produits/04.jpeg", minMGA:130000, maxMGA:158000, variants:"Medium / Big — sac de voyage 24-72h", tier:"premium", retailMin:3990, retailMax:4990 },
+  { name:"Bowling Bag", img:"Produits/05.jpeg", minMGA:135000, maxMGA:170000, variants:"Regular / Large / Large Colorblocks", tier:"premium", retailMin:3990, retailMax:5290 },
+  // Accessoires
+  { name:"Travel Case", img:"Produits/03.jpeg", minMGA:39000, maxMGA:42000, variants:"Trousse de voyage — 26×16×15cm", tier:"midrange", retailMin:1190, retailMax:1390 },
+  { name:"Trousse Makeup", img:"Produits/06.jpeg", minMGA:20000, maxMGA:32000, variants:"Mini / Pencilase / Medium / Big", tier:"entry", retailMin:590, retailMax:890 },
+  { name:"Pochette Trapèze", img:"Produits/07.jpeg", minMGA:9500, maxMGA:25000, variants:"5 tailles × Unicolor ou Colormixed", tier:"accessoire", retailMin:290, retailMax:690 },
+  { name:"Pochette Plate", img:"Produits/08.jpeg", minMGA:7500, maxMGA:19000, variants:"Mini / Cash Keeper / Regular × 2 styles", tier:"accessoire", retailMin:190, retailMax:590 },
+  { name:"Bucket Bag", img:"Produits/09.jpeg", minMGA:23500, maxMGA:25000, variants:"Little / Medium — panier rangement", tier:"entry", retailMin:690, retailMax:790 },
+];
+
+const TIER_LABELS = { premium:"Premium", midrange:"Milieu de gamme", entry:"Entrée de gamme", accessoire:"Accessoire" };
+const TIER_COLORS = { premium:"#6b3a2a", midrange:"#c4704b", entry:"#e8a87c", accessoire:"#b0a090" };
+const IMPORT_ADD_PER_PIECE = 150; // frais import moyens par pièce (container)
+
+function fmt(n) { return n.toLocaleString('fr-FR'); }
+function pct(n) { return Math.round(n*100)+'%'; }
+
+// ═══════════════════════════════════ PRODUCT GRID ═══════════════════════════════════
+
+function renderProductGrid() {
+  const grid = document.getElementById('productGrid');
+  let html = '';
+  PRODUCTS.forEach(p => {
+    const costMinMUR = p.minMGA / 100;
+    const costMaxMUR = p.maxMGA / 100;
+    const landedMin = costMinMUR + IMPORT_ADD_PER_PIECE;
+    const landedMax = costMaxMUR + IMPORT_ADD_PER_PIECE;
+    const marginMin = (p.retailMin - landedMax) / p.retailMin;
+    const marginMax = (p.retailMax - landedMin) / p.retailMax;
+    const priceStr = costMinMUR === costMaxMUR
+      ? `${fmt(costMinMUR)} MUR`
+      : `${fmt(costMinMUR)} — ${fmt(costMaxMUR)} MUR`;
+    const retailStr = p.retailMin === p.retailMax
+      ? `Retail : ${fmt(p.retailMin)} MUR`
+      : `Retail : ${fmt(p.retailMin)} — ${fmt(p.retailMax)} MUR`;
+
+    html += `
+      <div class="product-card">
+        <img src="${p.img}" alt="${p.name}" loading="lazy">
+        <div class="info">
+          <div class="name">${p.name}</div>
+          <div class="variants">${p.variants}</div>
+          <div class="price-range">WS : ${priceStr}</div>
+          <div style="font-size:0.85rem;color:var(--text-light);">${retailStr}</div>
+          <div class="margin-tag" style="background:${TIER_COLORS[p.tier]}22;color:${TIER_COLORS[p.tier]}">
+            ${TIER_LABELS[p.tier]} · Marge ${Math.round(marginMin*100)}-${Math.round(marginMax*100)}%
+          </div>
+        </div>
+      </div>`;
+  });
+  grid.innerHTML = html;
+}
+
+// ═══════════════════════════════════ PRICING TABLE ═══════════════════════════════════
+
+function renderPricingTable() {
+  const body = document.getElementById('pricingBody');
+  let html = '';
+  let totalCost = 0, totalRetail = 0, count = 0;
+
+  PRODUCTS.forEach(p => {
+    const avgCostMUR = ((p.minMGA + p.maxMGA) / 2) / 100;
+    const landed = avgCostMUR + IMPORT_ADD_PER_PIECE;
+    const avgRetail = (p.retailMin + p.retailMax) / 2;
+    const margin = (avgRetail - landed) / avgRetail;
+    const profit = avgRetail - landed;
+    totalCost += landed; totalRetail += avgRetail; count++;
+
+    html += `<tr>
+      <td>${p.name}</td>
+      <td class="text-right">${fmt(Math.round(avgCostMUR))}</td>
+      <td class="text-right">${fmt(Math.round(landed))}</td>
+      <td class="text-right">${fmt(Math.round(avgRetail))}</td>
+      <td class="text-right bold" style="color:${margin>0.55?'var(--green)':'var(--accent)'}">${pct(margin)}</td>
+      <td class="text-right" style="color:var(--green)">${fmt(Math.round(profit))}</td>
+      <td class="text-center"><span style="display:inline-block;padding:2px 10px;border-radius:10px;font-size:0.75rem;background:${TIER_COLORS[p.tier]}22;color:${TIER_COLORS[p.tier]}">${TIER_LABELS[p.tier]}</span></td>
+    </tr>`;
+  });
+
+  const avgCost = totalCost / count;
+  const avgRetail = totalRetail / count;
+  const avgMargin = (avgRetail - avgCost) / avgRetail;
+
+  html += `<tr class="total-row">
+    <td class="bold">MOYENNE</td>
+    <td class="text-right">—</td>
+    <td class="text-right bold">${fmt(Math.round(avgCost))}</td>
+    <td class="text-right bold">${fmt(Math.round(avgRetail))}</td>
+    <td class="text-right bold" style="color:var(--green)">${pct(avgMargin)}</td>
+    <td class="text-right bold" style="color:var(--green)">${fmt(Math.round(avgRetail - avgCost))}</td>
+    <td></td>
+  </tr>`;
+
+  body.innerHTML = html;
+
+  // Update KPIs
+  document.getElementById('kpiAvgCost').textContent = fmt(Math.round(avgCost)) + ' MUR';
+  document.getElementById('kpiAvgMargin').textContent = pct(avgMargin);
+  document.getElementById('kpiBreakeven').textContent = '~15';
+}
+
+// ═══════════════════════════════════ TABS ═══════════════════════════════════
+
+function switchTab(group, id, el) {
+  document.querySelectorAll(`#${group}-${id}`).forEach(()=>{});
+  el.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  // Hide all tab-content siblings
+  const parent = el.parentElement.parentElement;
+  parent.querySelectorAll('.tab-content').forEach(tc => {
+    if(tc.id && tc.id.startsWith(group+'-')) tc.classList.remove('active');
+  });
+  document.getElementById(group+'-'+id).classList.add('active');
+}
+
+// ═══════════════════════════════════ SIMULATOR ═══════════════════════════════════
+
+function updateSim() {
+  const qty = +document.getElementById('simQty').value;
+  const cost = +document.getElementById('simCost').value;
+  const retail = +document.getElementById('simRetail').value;
+  const method = document.getElementById('simMethod').value;
+  const sellRate = +document.getElementById('simSellRate').value / 100;
+
+  document.getElementById('simQtyVal').textContent = qty;
+  document.getElementById('simCostVal').textContent = fmt(cost);
+  document.getElementById('simRetailVal').textContent = fmt(retail);
+  document.getElementById('simSellRateVal').textContent = Math.round(sellRate*100)+'%';
+
+  const merch = qty * cost;
+  const vat = Math.round(merch * 0.15);
+  const broker = method === 'handcarry' ? 3000 : (qty <= 50 ? 4000 : 5000);
+  const transport = method === 'handcarry' ? 0 : Math.round(qty * 15 + 1000);
+  const packaging = qty * 40;
+  const total = merch + vat + broker + transport + packaging;
+
+  const sold = Math.round(qty * sellRate);
+  const revenue = sold * retail;
+  const varCosts = Math.round(revenue * 0.18); // 15% marketing + 3% processing
+  const profit = revenue - total - varCosts;
+  const roi = ((profit) / total * 100).toFixed(0);
+
+  document.getElementById('simInvMerch').textContent = fmt(merch) + ' MUR';
+  document.getElementById('simVAT').textContent = fmt(vat) + ' MUR';
+  document.getElementById('simBroker').textContent = fmt(broker) + ' MUR';
+  document.getElementById('simTransport').textContent = fmt(transport) + ' MUR';
+  document.getElementById('simPackaging').textContent = fmt(packaging) + ' MUR';
+  document.getElementById('simTotal').textContent = fmt(total) + ' MUR';
+  document.getElementById('simSold').textContent = sold + ' / ' + qty;
+  document.getElementById('simRevenue').textContent = fmt(revenue) + ' MUR';
+  document.getElementById('simVarCosts').textContent = '-' + fmt(varCosts) + ' MUR';
+  document.getElementById('simProfit').textContent = (profit >= 0 ? '+' : '') + fmt(profit) + ' MUR';
+  document.getElementById('simProfit').style.color = profit >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('simROI').textContent = (profit >= 0 ? '+' : '') + roi + '%';
+  document.getElementById('simROI').style.color = profit >= 0 ? 'var(--green)' : 'var(--red)';
+}
+
+// ═══════════════════════════════════ SCENARIOS ═══════════════════════════════════
+
+function computeScenarios() {
+  // Pessimiste: 30 ventes/mois, panier 1400
+  const pessRevenue = 30 * 1400;
+  const pessCost = 30 * 650 + 10000; // landed + fixed
+  const pessVar = Math.round(pessRevenue * 0.18);
+  const pessProfit = pessRevenue - pessCost - pessVar;
+
+  // Base: 65 ventes/mois, panier 1600
+  const baseRevenue = 65 * 1600;
+  const baseCost = 65 * 650 + 10000;
+  const baseVar = Math.round(baseRevenue * 0.18);
+  const baseProfit = baseRevenue - baseCost - baseVar;
+
+  // Optimiste: 120 ventes/mois, panier 1800
+  const optRevenue = 120 * 1800;
+  const optCost = 120 * 650 + 10000;
+  const optVar = Math.round(optRevenue * 0.18);
+  const optProfit = optRevenue - optCost - optVar;
+
+  document.getElementById('scenPessProfit').textContent = fmt(pessProfit) + ' MUR';
+  document.getElementById('scenBaseProfit').textContent = fmt(baseProfit) + ' MUR';
+  document.getElementById('scenOptProfit').textContent = fmt(optProfit) + ' MUR';
+}
+
+// ═══════════════════════════════════ CHARTS ═══════════════════════════════════
+
+function drawCharts() {
+  // --- Waterfall Cost ---
+  new Chart(document.getElementById('waterfallChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Prix Wholesale\n(fournisseur)', 'TVA 15%', 'Broker\n(par pièce)', 'Transport', 'Packaging', 'COÛT LANDED'],
+      datasets: [{
+        data: [500, 75, 55, 15, 40, 685],
+        backgroundColor: ['#c4704b', '#e8a87c', '#e8a87c', '#e8a87c', '#e8a87c', '#6b3a2a'],
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ctx.parsed.y + ' MUR' } }
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: v => v + ' MUR' } },
+        x: { ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+
+  // --- Margin Chart ---
+  const marginData = PRODUCTS.map(p => {
+    const avgCostMUR = ((p.minMGA + p.maxMGA)/2)/100 + IMPORT_ADD_PER_PIECE;
+    const avgRetail = (p.retailMin + p.retailMax)/2;
+    return { name: p.name, margin: Math.round((avgRetail - avgCostMUR)/avgRetail*100), tier: p.tier };
+  }).sort((a,b) => b.margin - a.margin);
+
+  new Chart(document.getElementById('marginChart'), {
+    type: 'bar',
+    data: {
+      labels: marginData.map(d => d.name),
+      datasets: [{
+        label: 'Marge brute %',
+        data: marginData.map(d => d.margin),
+        backgroundColor: marginData.map(d => TIER_COLORS[d.tier] + 'cc'),
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ctx.parsed.x + '%' } }
+      },
+      scales: {
+        x: { beginAtZero: true, max: 80, ticks: { callback: v => v+'%' } }
+      }
+    }
+  });
+
+  // --- P&L 12 months (Realistic) ---
+  const months = ['Mois 1','Mois 2','Mois 3','Mois 4','Mois 5','Mois 6','Mois 7','Mois 8','Mois 9','Mois 10','Mois 11','Mois 12'];
+  // Phase 1 (M1-3): 20/30/40 ventes. Phase 2 (M4-8): 65 avg. Phase 3 (M9+): ramp to 120
+  const salesByMonth = [20, 30, 40, 55, 65, 70, 75, 80, 90, 100, 110, 120];
+  const avgRetailPL = 1600;
+  const avgLandedPL = 650;
+  const fixedCosts = 10000;
+
+  const revenues = salesByMonth.map(s => s * avgRetailPL);
+  const cogs = salesByMonth.map(s => s * avgLandedPL);
+  const varCosts = revenues.map(r => Math.round(r * 0.18));
+  const profits = revenues.map((r, i) => r - cogs[i] - varCosts[i] - fixedCosts);
+
+  new Chart(document.getElementById('plChart'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Chiffre d\'affaires', data: revenues, backgroundColor: '#c4704bcc', borderRadius: 4, order: 2 },
+        { label: 'Coûts totaux', data: revenues.map((r,i) => cogs[i]+varCosts[i]+fixedCosts), backgroundColor: '#e8a87c88', borderRadius: 4, order: 3 },
+        { label: 'Profit net', data: profits, type: 'line', borderColor: '#2d6a4f', backgroundColor: '#2d6a4f22', pointRadius: 5, pointBackgroundColor: profits.map(p => p >= 0 ? '#2d6a4f' : '#c1292e'), borderWidth: 2.5, fill: true, order: 1 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { tooltip: { callbacks: { label: ctx => ctx.dataset.label + ' : ' + fmt(ctx.parsed.y) + ' MUR' } } },
+      scales: { y: { ticks: { callback: v => fmt(v) } } }
+    }
+  });
+
+  // --- Cumulative ---
+  let cumRevenue = [], cumCosts = [], cumProfit = [];
+  let cr = 0, cc = 0, cp = 0;
+  for (let i = 0; i < 12; i++) {
+    cr += revenues[i]; cc += cogs[i]+varCosts[i]+fixedCosts; cp += profits[i];
+    cumRevenue.push(cr); cumCosts.push(cc); cumProfit.push(cp);
+  }
+
+  new Chart(document.getElementById('cumulChart'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'CA cumulé', data: cumRevenue, borderColor: '#c4704b', backgroundColor: '#c4704b22', fill: false, borderWidth: 2.5, pointRadius: 4 },
+        { label: 'Coûts cumulés', data: cumCosts, borderColor: '#e05d5d', backgroundColor: '#e05d5d22', fill: false, borderWidth: 2.5, pointRadius: 4, borderDash:[5,5] },
+        { label: 'Profit cumulé', data: cumProfit, borderColor: '#2d6a4f', backgroundColor: '#2d6a4f22', fill: true, borderWidth: 3, pointRadius: 5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { tooltip: { callbacks: { label: ctx => ctx.dataset.label + ' : ' + fmt(ctx.parsed.y) + ' MUR' } } },
+      scales: { y: { ticks: { callback: v => fmt(v) } } }
+    }
+  });
+
+  // --- Breakeven ---
+  const beLabels = [];
+  const beRevData = [], beCostData = [];
+  for (let q = 0; q <= 100; q += 5) {
+    beLabels.push(q);
+    beRevData.push(q * avgRetailPL);
+    beCostData.push(q * avgLandedPL + fixedCosts + q * avgRetailPL * 0.18);
+  }
+  new Chart(document.getElementById('breakevenChart'), {
+    type: 'line',
+    data: {
+      labels: beLabels,
+      datasets: [
+        { label: 'Revenus', data: beRevData, borderColor: '#2d6a4f', borderWidth: 2.5, pointRadius: 0, fill: false },
+        { label: 'Coûts totaux', data: beCostData, borderColor: '#c1292e', borderWidth: 2.5, pointRadius: 0, borderDash: [6,3], fill: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ' : ' + fmt(ctx.parsed.y) + ' MUR' } },
+        annotation: {}
+      },
+      scales: {
+        x: { title: { display: true, text: 'Unités vendues / mois' } },
+        y: { ticks: { callback: v => fmt(v) }, title: { display: true, text: 'MUR' } }
+      }
+    }
+  });
+
+  // --- Mix Chart ---
+  new Chart(document.getElementById('mixChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Classic Totebag (8)', 'Colorblocks Totebag (5)', 'Classic Cabas (5)', 'Two-Pockets Cabas (4)', 'Crossbody (4)', 'Moon Bag (3)', 'Useful Totebag (3)', 'Trousses & Pochettes (8)'],
+      datasets: [{
+        data: [8, 5, 5, 4, 4, 3, 3, 8],
+        backgroundColor: ['#6b3a2a','#8b5e3c','#c4704b','#e8a87c','#4a2518','#a0522d','#d4a373','#b0a090'],
+        borderWidth: 2,
+        borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { font: { size: 12 }, padding: 12 } },
+        tooltip: { callbacks: { label: ctx => ctx.label + ' — ' + Math.round(ctx.parsed/40*100) + '% du mix' } }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════ INIT ═══════════════════════════════════
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderProductGrid();
+  renderPricingTable();
+  updateSim();
+  computeScenarios();
+  drawCharts();
+});
+</script>
+
+</body>
+</html>
